@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Номенклатура полиць</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: Arial, Helvetica, sans-serif;
+    background: #05BC52;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem 3rem;
+    overflow-x: hidden;
+  }
+
+  h1 {
+    font-size: clamp(22px, 7vw, 40px);
+    font-weight: 900;
+    color: #fff;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    text-align: center;
+    margin-bottom: 2.5rem;
+    font-family: 'Arial Black', Arial, sans-serif;
+    line-height: 1.15;
+  }
+
+  .main-buttons {
+    display: flex;
+    gap: 1.25rem;
+    justify-content: center;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    width: 100%;
+    max-width: 480px;
+  }
+
+  .main-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.6rem;
+    flex: 1;
+    min-width: 140px;
+    max-width: 200px;
+  }
+
+  .main-btn {
+    background: #fff;
+    border: none;
+    color: #05BC52;
+    font-size: 16px;
+    font-weight: 900;
+    padding: 13px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    width: 100%;
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-family: 'Arial Black', Arial, sans-serif;
+    transition: background 0.15s, transform 0.1s;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .main-btn:active { transform: scale(0.97); background: #e0f8ec; }
+  .main-btn.active { background: #d0f5e0; }
+
+  .sub-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    width: 100%;
+    overflow: hidden;
+    max-height: 0;
+    transition: max-height 0.4s cubic-bezier(0.4,0,0.2,1), opacity 0.3s;
+    opacity: 0;
+  }
+  .sub-buttons.open { max-height: 500px; opacity: 1; }
+
+  .sub-btn {
+    background: rgba(255,255,255,0.15);
+    border: 2px solid rgba(255,255,255,0.85);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 9px 12px;
+    border-radius: 6px;
+    text-align: center;
+    letter-spacing: 0.04em;
+    font-family: Arial, sans-serif;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .sub-btn:active { transform: scale(0.97); background: rgba(255,255,255,0.3); }
+
+  /* Modal */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    z-index: 200;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0;
+  }
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: #fff;
+    border-radius: 16px 16px 0 0;
+    width: 100%;
+    max-height: 78vh;
+    max-height: 78dvh;
+    overflow-y: auto;
+    padding: 1.25rem 1.25rem 2rem;
+    position: relative;
+    animation: slideUp 0.28s cubic-bezier(0.32,0.72,0,1);
+    -webkit-overflow-scrolling: touch;
+  }
+
+  @keyframes slideUp {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+
+  .modal-handle {
+    width: 40px;
+    height: 4px;
+    background: #d0d0d0;
+    border-radius: 2px;
+    margin: 0 auto 1rem;
+  }
+
+  .modal-title {
+    font-size: 16px;
+    font-weight: 900;
+    color: #05BC52;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-family: 'Arial Black', Arial, sans-serif;
+    margin-bottom: 1rem;
+    padding-right: 2rem;
+  }
+
+  .modal-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+  .modal-list li {
+    font-size: 13px;
+    color: #1a1a1a;
+    padding: 8px 12px;
+    border-left: 4px solid #05BC52;
+    background: #f2fcf6;
+    border-radius: 0 6px 6px 0;
+    line-height: 1.45;
+    font-family: Arial, sans-serif;
+  }
+
+  .close-btn {
+    position: absolute;
+    top: 1.1rem;
+    right: 1.1rem;
+    background: #f0f0f0;
+    border: none;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    font-size: 16px;
+    cursor: pointer;
+    color: #555;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    line-height: 1;
+  }
+</style>
+</head>
+<body>
+
+<h1>Номенклатура<br>полиць</h1>
+
+<div class="main-buttons">
+
+  <div class="main-group">
+    <button class="main-btn" onclick="toggle('fgmc', this)">FGMC</button>
+    <div class="sub-buttons" id="fgmc">
+      <div class="sub-btn" onclick="openModal('f1')">Полиця 1</div>
+      <div class="sub-btn" onclick="openModal('f2')">Полиця 2</div>
+      <div class="sub-btn" onclick="openModal('f3')">Полиця 3</div>
+      <div class="sub-btn" onclick="openModal('f4')">Полиця 4</div>
+      <div class="sub-btn" onclick="openModal('f5')">Полиця 5</div>
+    </div>
+  </div>
+
+  <div class="main-group">
+    <button class="main-btn" onclick="toggle('it', this)">ІТ</button>
+    <div class="sub-buttons" id="it">
+      <div class="sub-btn" onclick="openModal('it1')">Гачки 1-4 ряд</div>
+      <div class="sub-btn" onclick="openModal('it2')">Гачки 5-7 ряд</div>
+      <div class="sub-btn" onclick="openModal('it3')">Гачки 8-9 ряд</div>
+      <div class="sub-btn" onclick="openModal('it4')">Полиця 1</div>
+      <div class="sub-btn" onclick="openModal('it5')">Полиця 2</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
+  <div class="modal" id="modal-box">
+    <div class="modal-handle"></div>
+    <button class="close-btn" onclick="closeModalDirect()">✕</button>
+    <div class="modal-title" id="modal-title"></div>
+    <ul class="modal-list" id="modal-list"></ul>
+  </div>
+</div>
+
+<script>
+const data = {
+  f1: { title: 'FGMC — Полиця 1', items: [
+    'Батончик NESTLE NUTS 42 г',
+    'Батончик NESTLE KITKAT Chunky в молочном шоколаде 40 г',
+    'Салфетки косметические Ruta Kids 2 слоя 155 листов',
+    'Влажные салфетки Smile Antibacterial с соком подорожника 100 шт',
+    'Мыло для рук Frosch Senses Алое вера 500 мл',
+    'Губка с дозатором для обуви из гладкой кожи Walkin WK004 Бесцветная',
+    'Презервативы Dolphi Classic 12 шт',
+    'Презервативы Masculan Pur 10 шт',
+    'Зубная паста BioRepair Абсолютная защита и восстановление 75 мл',
+    'Электростанок Philips OneBlade 360 QP2724/23',
+  ]},
+  f2: { title: 'FGMC — Полиця 2', items: [
+    "Драже M&M's с арахисом 45 г",
+    'Батончик Snickers 50 г',
+    'Батончик Snickers Super +1 112.5 г',
+    'Шоколад Spell Плитка из Молочного шоколада и Орехового ассорти 90 г',
+    'Шоколад Spell с соленой карамелью, карамелизированными хлопьями и фундуком 100 г',
+    'Натуральные конфеты Bob Snail Яблочно-малиновые 100 г',
+    'Арахис Felix соленый 300 г',
+    'Манго сушеный Winway 100 г',
+  ]},
+  f3: { title: 'FGMC — Полиця 3', items: [
+    'Кофе в зернах Ambassador Blue Label 1 кг',
+    'Кофе растворимый NESCAFE Gold 400 г',
+    'Кофе в зернах Ferarra Caffe 100% Arabica с клапаном 1 кг',
+    'Кофе молотый VDOMA Morning magic натуральный жареный 250 г',
+    'Кофе молотый Jacobs Espresso 230 г',
+    'Кофе растворимый Jacobs Cronat Gold 100 г',
+    'Чипсы Pringles Sour Cream & Onion Сметана-лук 165 г',
+    'Чипсы Pringles Paprika Паприка 165 г',
+  ]},
+  f4: { title: 'FGMC — Полиця 4', items: [
+    'Упаковка тунца Calvo в собственном соку 80 г х 3 шт',
+    'Упаковка лосося Calvo в собственном соку 80 г х 3 шт',
+    'Упаковка тунца Calvo Easy Flip в подсолнечном масле 65 г х 3 шт',
+    'Тунец Fish Line в собственном соку 160 г',
+    'Макароны Molisana Spaghetti Al Nero Di Seppia №615 500 г',
+    'Макароны La Molisana Corti Bucati №108 500 г',
+    'Макароны La Molisana Spaghetti №15 1 кг',
+    'Соус соевый Bonsai классический 1 л',
+    'Соус Bonsai Professional Болоньезе 1 л',
+    'Соус соевый Bonsai Professional Терияки густой 1 л',
+    "Смесь масел Costa d'Oro Vitapiu смесь 4 масел 750 мл",
+    'Оливковое масло Monini Extra Virgin Classico 500 мл',
+  ]},
+  f5: { title: 'FGMC — Полиця 5', items: [
+    'Минеральная негазированная вода Крайна 1.5 л',
+    'Минеральная сильногазированная вода Крайна 1.5 л',
+    'Минеральная негазированная вода Крайна 0.5 л',
+    'Минеральная сильногазированная вода Крайна 0.5 л',
+    'Безалкогольный напиток Coca-Cola 1.75 л',
+    'Безалкогольный напиток Coca-Cola 0.5 л',
+    'Напиток безалкогольный Dr Pepper ж/б 0.33 л',
+    'Набор стаканов Стакан Альфа Папер Белый 270 мл х 6 шт',
+    'Влажный корм для кошек Purina Gourmet Gold Паштет з тунцом 85 г',
+    'ПРОМО НАБОР Optimeal в соусе с индюшкой и куриным филе 4 x 85 г',
+    "Влажный корм М'ясна Миска кусочки в соусе з рыбой 100 г",
+    'Снеки GimCat Мультивитамин микс 150 г',
+    'Лакомство Trixie Denta Fun Rolls with Duck для собак 80 г 10 шт',
+  ]},
+
+  it1: { title: 'ІТ — Гачки 1-4 ряд', items: [
+    'Базовая машинка Hot Wheels в ассортименте 1 шт (2 ряда)',
+    'Флеш память USB Kingston DataTraveler Exodia S 128GB USB 3.2 Gen 1 Black/Turquoise',
+    'Флеш память USB Kingston DataTraveler Exodia S 64GB USB 3.2 Gen 1 Black',
+    'Флеш память USB Goodram UTS2 32GB USB 2.0 Black',
+    'Флеш память USB Goodram UTS2 16GB USB 2.0 Black',
+    'Карта памяти Kingston Canvas Select Plus microSDXC 128GB UHS-I U1 + SD-адаптер',
+    'Карта памяти Kingston Canvas Select Plus microSDXC 64GB UHS-I U1 + SD-адаптер',
+    'Карта памяти Goodram microSDXC 64GB UHS-I U1 + SD-адаптер',
+    'Карта памяти Goodram microSDHC 32GB UHS-I U1 + SD-адаптер',
+  ]},
+  it2: { title: 'ІТ — Гачки 5-7 ряд', items: [
+    'Наушники Redmi Buds 6 Active White',
+    'Наушники Gelius Pro Reddots TWS Earbuds GP-TWS010 Black',
+    'Наушники Defunc True Music ENC Black',
+    'Наушники Panasonic RP-HJE125E-K Black',
+    'Наушники JBL 110 Eco Black',
+    'Кабель Intaleo CBFLEXTT1 Type-C to Type-C 1.2 м 60W Білий',
+    'Кабель Intaleo CBGNYTT1 60W Type-C to Type-C 1 м Gray',
+    'Кабель Intaleo CBFLEXT1 USB-A to Type-C 1.2 м 28W Білий',
+    'Кабель Intaleo CBGNYT1 USB-A to Type-C 1 м 28W Grey',
+    'Кабель ArmorStandart AMD718 Type-C to USB Cable 1 м',
+    'Кабель Intaleo CBGNYM1 MicroUSB 1 м',
+    'Кабель ArmorStandart AMD518 microUSB - USB 1 м White',
+    'Кабель Intaleo CBGPD30WTL1 Type-C to Lightning 1.2м 30W',
+    'Кабель Intaleo CBGNYL1 USB-A to Lightning 1м 18W',
+    'Кабель Intaleo CBFLEXL1 USB-A to Lightning 12W 1.2 м White',
+    'Кабель ArmorStandart AMD818B Lightning to USB Cable 1 м Black',
+    'Кабель Intaleo 4 pin 3.5 мм mini jack AUX 1.2 м Black',
+    'Кабель питания для роутера ArmorStandart USB - DC 5.5x2.1 9В 0.8 м',
+    'Кабель питания ACCLAB USB to DC 5.5 х 2.5 мм 12 В 1 A 1 м Черный',
+  ]},
+  it3: { title: 'ІТ — Гачки 8-9 ряд', items: [
+    'Щелочные батарейки Duracell AA (LR6) Basic 2 шт',
+    'Щелочные батарейки Duracell AAA (LR03) Basic 2 шт',
+    'Щелочные батарейки Duracell C (LR14) 2 шт',
+    'Щелочные батарейки Duracell D (LR20) 2 шт',
+    'Литиевая батарейка Duracell 2032 3В 2 шт',
+    'Батарейки Panasonic Alkaline Power AA блистер 2 шт',
+    'Батарейки Panasonic Alkaline Power AAA блистер 2 шт',
+    'Батарейки Panasonic Red Zink AA блистер 4 шт',
+    'Батарейки Panasonic Red Zink AAA блистер 4 шт',
+    'Щелочная батарейка Duracell 6LR61 9V 1 шт',
+  ]},
+  it4: { title: 'ІТ — Полиця 1', items: [
+    'Мышь Logitech B100 USB Black',
+    'Мышь Logitech M185 Wireless Grey',
+    'УМБ Bluestar W2015 20000 mAh 10.5W Black',
+    'УМБ Baseus Airpow Powerbank 20000mAh Fast Charge 20W Black',
+    'Зарядное устройство сетевое Piko TC-24 2хUSB 2.4A 12W Белое',
+    'Сетевое зарядное устройство Piko 25W GaN USB-C PD QC White',
+    'Зарядное устройство AccLab AL-TC220 USB-A Type-C 20W QC3.0 PD3.0 White',
+    'Мережевий зарядний пристрій ArmorStandart AR373 20W GaN Type-C White',
+    'Зарядное устройство ArmorStandart AMHJ83 20W USB-C Power Adapter',
+    'Автомобильное зарядное устройство Piko CC-302QP USB-A + Type-C 20W QC 3.0 PD 3.0 White',
+    'Автомобильное зарядное устройство Piko СС-312 15.5W 2xUSB White',
+  ]},
+  it5: { title: 'ІТ — Полиця 2', items: [
+    'Сетевой фильтр Gembird SPG5-G-15G 4.5 м 5 розеток Grey',
+    'Сетевой фильтр Gembird SPG5-G-10G 3 м 5 розеток Grey',
+    'Сетевой фильтр Gembird SPG5-G-6B 1.8 м 5 розеток Black',
+    'Сетевой фильтр Gembird SPG5-G-10MG 10 м 5 розеток',
+    'Маршрутизатор TP-LINK Archer A64 WiFi5 AC1200 1 Гбит/с',
+    'Маршрутизатор TP-LINK Archer C24 WiFi5 AC750 100 Мбит/с',
+    'Большой чистящий набор 3 в 1 ColorWay для очистки экранов CW-5200',
+    'Чистящий сжатый воздух ColorWay 500 мл',
+  ]},
+};
+
+function toggle(id, btn) {
+  const el = document.getElementById(id);
+  const isOpen = el.classList.contains('open');
+  document.querySelectorAll('.sub-buttons').forEach(e => e.classList.remove('open'));
+  document.querySelectorAll('.main-btn').forEach(b => b.classList.remove('active'));
+  if (!isOpen) { el.classList.add('open'); btn.classList.add('active'); }
+}
+
+function openModal(key) {
+  const d = data[key];
+  document.getElementById('modal-title').textContent = d.title;
+  document.getElementById('modal-list').innerHTML = d.items.map(i => `<li>${i}</li>`).join('');
+  document.getElementById('modal-overlay').classList.add('open');
+  if (window.Telegram && window.Telegram.WebApp) {
+    window.Telegram.WebApp.HapticFeedback.impactOccurred('light');
+  }
+}
+
+function closeModal(e) {
+  if (e.target === document.getElementById('modal-overlay')) closeModalDirect();
+}
+function closeModalDirect() {
+  document.getElementById('modal-overlay').classList.remove('open');
+}
+
+// Telegram WebApp init
+if (window.Telegram && window.Telegram.WebApp) {
+  window.Telegram.WebApp.ready();
+  window.Telegram.WebApp.expand();
+}
+</script>
+</body>
+</html>
